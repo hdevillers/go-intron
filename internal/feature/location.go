@@ -1,10 +1,13 @@
 package feature
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 )
 
+// Atomic location element (just a span!)
 type Span struct {
 	start int
 	end   int
@@ -55,11 +58,54 @@ func (b *LocationBuilder) Build() (Location, error) {
 	return NewLocation(b.strand, b.spans...)
 }
 
+// Location object
 type Location struct {
 	spans  []Span
 	strand Strand
 }
 
 func NewLocation(strand Strand, spans ...Span) (Location, error) {
-	return Location{}, nil
+	if len(spans) == 0 {
+		return Location{}, errors.New("trying to create an empty location")
+	}
+	s := slices.Clone(spans)
+	slices.SortFunc(s, func(a, b Span) int { return cmp.Compare(a.Start(), b.Start()) })
+	for i, sp := range s {
+		if sp.Len() == 0 {
+			return Location{}, fmt.Errorf("the %d segment is empty (non-initialized Span)", i+1)
+		}
+	}
+	return Location{spans: s, strand: strand.Normalize()}, nil
+}
+
+func (l Location) Start() int {
+	if len(l.spans) > 0 {
+		return l.spans[0].Start()
+	}
+	return 0 // return 0 if empty
+}
+
+func (l Location) End() int {
+	e := 0 // return 0 if empty
+	for _, sp := range l.spans {
+		if sp.End() > e {
+			e = sp.End()
+		}
+	}
+	return e
+}
+
+func (l Location) TotalLen() int {
+	if len(l.spans) == 0 {
+		return 0
+	}
+	return l.End() - l.Start() + 1
+}
+
+func (l Location) SplicedLen() int {
+	sl := 0
+	for _, sp := range l.spans {
+		sl += sp.Len()
+	}
+	return sl
 }
