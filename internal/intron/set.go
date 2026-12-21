@@ -1,5 +1,7 @@
 package intron
 
+import "github.com/hdevillers/go-intron/internal/feature"
+
 // Object Set: to manage a collection of introns from the same sequence
 type Key struct{ Start, End int }
 
@@ -18,13 +20,13 @@ func NewSet(seqID string) *Set {
 }
 
 // Add a new intron in the set
-func (s *Set) Add(start, end int, strand Strand) (*Intron, error) {
+func (s *Set) Add(start, end int, strand feature.Strand) (*Intron, error) {
 	k := Key{start, end}
 	// Check if the intron is already stored in the set
 	if in, ok := s.introns[k]; ok {
 		// NOTE: it could be important to check if the introns have different strands
-		if in.Strand == Unknown {
-			in.Strand = strand.normalize()
+		if in.Strand == feature.Unknown {
+			in.Strand = strand.Normalize()
 		}
 		return in, nil
 	}

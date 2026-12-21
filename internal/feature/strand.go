@@ -1,4 +1,4 @@
-package intron
+package feature
 
 // The Strand type allows to properly manage strand information of an intron
 type Strand byte
@@ -11,7 +11,7 @@ const (
 )
 
 // Normalize the strand value according to an input byte
-func (s Strand) normalize() Strand {
+func (s Strand) Normalize() Strand {
 	if s == Plus || s == Minus {
 		return s
 	}
