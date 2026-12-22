@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"iter"
 	"slices"
 )
 
@@ -64,29 +65,32 @@ type Location struct {
 	strand Strand
 }
 
+// Location constructor (used by LocationBuilder)
 func NewLocation(strand Strand, spans ...Span) (Location, error) {
 	if len(spans) == 0 {
 		return Location{}, errors.New("trying to create an empty location")
 	}
 	s := slices.Clone(spans)
-	slices.SortFunc(s, func(a, b Span) int { return cmp.Compare(a.Start(), b.Start()) })
 	for i, sp := range s {
 		if sp.Len() == 0 {
 			return Location{}, fmt.Errorf("the %d segment is empty (non-initialized Span)", i+1)
 		}
 	}
+	slices.SortFunc(s, func(a, b Span) int { return cmp.Compare(a.Start(), b.Start()) })
 	return Location{spans: s, strand: strand.Normalize()}, nil
 }
 
+// Location start (return -1 if unset)
 func (l Location) Start() int {
 	if len(l.spans) > 0 {
 		return l.spans[0].Start()
 	}
-	return 0 // return 0 if empty
+	return -1 // return 0 if empty
 }
 
+// Location end (return -1 if unset)
 func (l Location) End() int {
-	e := 0 // return 0 if empty
+	e := -1 // return 0 if empty
 	for _, sp := range l.spans {
 		if sp.End() > e {
 			e = sp.End()
@@ -95,6 +99,17 @@ func (l Location) End() int {
 	return e
 }
 
+// Location strand
+func (l Location) Strand() Strand {
+	return l.strand
+}
+
+// Iterator over spans
+func (l Location) All() iter.Seq[Span] {
+	return slices.Values(l.spans)
+}
+
+// Total length (from start to end)
 func (l Location) TotalLen() int {
 	if len(l.spans) == 0 {
 		return 0
@@ -102,6 +117,7 @@ func (l Location) TotalLen() int {
 	return l.End() - l.Start() + 1
 }
 
+// Spliced length (sum of span lengths)
 func (l Location) SplicedLen() int {
 	sl := 0
 	for _, sp := range l.spans {
