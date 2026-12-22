@@ -59,11 +59,11 @@ func (f *Feature) CountParents() int {
 }
 
 func (f *Feature) Children() []*Feature {
-	return f.children
+	return f.children // Protect it with a slices.Clone?
 }
 
 func (f *Feature) Parents() []*Feature {
-	return f.parents
+	return f.parents // Protect it with a slices.Clone?
 }
 
 // Manage qualifiers
